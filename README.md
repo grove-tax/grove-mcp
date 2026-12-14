@@ -1,62 +1,52 @@
-# Grove — AI Plugin
+# Grove: AI plugin
 
-Connect Claude, Codex, or Cursor to your firm in [Grove](https://www.grove.tax). Once installed, your AI assistant can list authorized returns, summarize the fact-sheet fields exposed through MCP, draft missing-document follow-ups, and import Drake / Lacerte backups — all scoped to your firm via OAuth (no API keys to paste).
+Connect Claude, Codex or Cursor to your firm in [Grove](https://www.grove.tax). Then ask about your work, or have it done, in plain words:
 
-> **Prerequisite for all install paths:** your firm needs MCP access enabled. Contact Grove support (`support@grove.tax`) to turn it on for your firm.
+- "Which returns are waiting on clients, and who needs follow-up first?"
+- "Send the clients on that list a document reminder."
+- "Add the 2025 property tax bill to Dana's checklist and let her know."
+- "What did this client tell us in their interview?"
 
-## Install in Claude Code (bundled — connector + skill in one step)
+You sign in with your own Grove account, so there are no API keys. Your assistant works in your firm with your permissions: it can see and change only what you can.
 
-This repo is a Claude Code plugin marketplace. One command adds the marketplace; one more installs Grove (skill + MCP connector together):
+The plugin has two parts: the **connector**, which reaches Grove, and the **skill**, which teaches your assistant how to use it well.
 
-```bash
+## Install in Claude (web and desktop)
+
+**On a Pro or Max plan**, or any plan you use on your own:
+
+1. Open [**Customize > Plugins**](https://claude.ai/customize/plugins).
+2. Choose **Add > Add marketplace** and enter `grove-tax/grove-mcp`.
+3. Select **Grove**, then **Add**.
+4. Open the plugin's **Connectors** section, connect Grove, and sign in.
+
+**On a Team or Enterprise plan**, an Owner adds the connector for everyone first:
+
+1. An Owner opens **Organization settings > Connectors**, chooses **Add > Custom > Web**, and enters `https://app.grove.tax/api/mcp`.
+2. Each person then opens **Customize > Connectors**, connects Grove, and signs in with their own Grove account.
+3. To give everyone the skill too, the Owner adds this repository under **Organization settings > Plugins & skills**. If your organization allows it, people can also add the plugin themselves with the steps above.
+
+**To use the connector without the plugin**, open **Customize > Connectors**, choose **Add > Add custom connector**, and enter `https://app.grove.tax/api/mcp`.
+
+## Install in Claude Code
+
+```
 /plugin marketplace add grove-tax/grove-mcp
 /plugin install grove@grove
+/reload-plugins
 ```
 
-After install, run `/reload-plugins`. Grove's MCP tools and the `grove` skill are now available. First tool call triggers OAuth in your browser.
+Then run `/mcp`, choose Grove, and sign in.
 
-## Install in Claude.ai / Claude Desktop
-
-Claude.ai and the Desktop app don't have a bundled "connector + skill" install path today. You install the two pieces separately:
-
-### 1. Connector (required)
-
-1. Go to **Settings → Connectors → Add custom connector** ([direct link](https://claude.ai/settings/connectors?modal=add-custom-connector))
-2. Paste the URL: `https://app.grove.tax/api/mcp`
-3. Name it `grove`
-4. Save. Claude opens a browser for OAuth sign-in.
-
-### 2. Skill (recommended)
-
-Upload `plugins/grove/skills/grove/` from this repo via **Settings → Capabilities → Skills** in Claude.ai or Claude Desktop. The skill teaches Claude *how* to use the connector well (when to import vs. read, how Drake and Lacerte backups differ, how to phrase a client follow-up email). Without the skill the connector still works, but Claude will ask more clarifying questions.
-
-## Install in Codex (bundled — connector + skill in one step)
-
-This repo is also a Codex plugin marketplace. One command:
+## Install in Codex
 
 ```bash
 codex plugin marketplace add https://github.com/grove-tax/grove-mcp.git
-# Then open the Plugins panel in Codex and install "Grove"
-# (or use the CLI install flow)
 ```
 
-First tool call triggers OAuth in your browser.
+Then install **Grove** from the Plugins panel. You sign in the first time it uses Grove.
 
-### Direct clone (alternative)
-
-If you'd rather skip the marketplace and drop the plugin into Codex's plugins directory directly, clone the repo somewhere and symlink just the plugin subdirectory in:
-
-```bash
-git clone https://github.com/grove-tax/grove-mcp.git ~/grove-mcp
-ln -s ~/grove-mcp/plugins/grove ~/.codex/plugins/grove
-# Restart Codex
-```
-
-(The plugin lives in `plugins/grove/` inside the repo — not at the repo root — so the link points at the inner directory. The marketplace install above does the equivalent automatically.)
-
-### Connector-only (no plugin)
-
-If you'd rather skip the plugin layer and just configure the MCP server directly, add this block to `~/.codex/config.toml`:
+For the connector alone, add this to `~/.codex/config.toml`:
 
 ```toml
 [mcp_servers.grove]
@@ -64,76 +54,70 @@ type = "http"
 url = "https://app.grove.tax/api/mcp"
 ```
 
-This gives you the MCP tools without the skill (instructions). The skill is the part that teaches Codex how to use Grove well; the tools alone work but Codex will ask more clarifying questions.
-
 ## Install in Cursor
 
-Cursor reads the same skill format. Drop `plugins/grove/skills/grove/` into `~/.cursor/skills/` (or your project's `.cursor/skills/`). For the connector itself, add the MCP server in Cursor's settings using the same URL:
+Add `https://app.grove.tax/api/mcp` as an MCP server in Cursor's settings. For the skill, copy `plugins/grove/skills/grove/` into `~/.cursor/skills/`, or your project's `.cursor/skills/`.
 
-```
-https://app.grove.tax/api/mcp
-```
+## Update the plugin
 
-## Endpoint
+Grove's tools update by themselves: your assistant always sees the current ones. The skill updates with the plugin.
 
-Production MCP endpoint: `https://app.grove.tax/api/mcp`
+- **Claude (web and desktop):** open the plugin in **Customize > Plugins** and choose **Check for updates**, or turn on **Sync automatically** for the marketplace.
+- **Codex:** run `codex plugin marketplace upgrade`.
+- **Claude Code:** run these in your terminal, then `/reload-plugins` in any open session. To get updates automatically, open `/plugin`, go to **Marketplaces**, select **grove**, and turn on auto-update.
 
-### Pointing at a different endpoint
+  ```bash
+  claude plugin marketplace update grove
+  claude plugin update grove@grove
+  ```
 
-For non-production testing, edit `plugins/grove/.mcp.json` in your installed copy of the plugin and replace the URL. Do not commit non-production endpoints:
+**Updating from version 0.1?** That version could save a list of your clients to `~/grove/clients.md` or `./grove-clients.md`. Grove no longer uses the file, so you can delete it.
 
-```json
-{
-  "mcpServers": {
-    "grove": {
-      "type": "http",
-      "url": "https://mcp.example.com/api/mcp"
-    }
-  }
-}
-```
+## Check that it works
 
-Restart Codex (or your client) after changing the endpoint.
+Ask your assistant:
 
-## Verify it's working
+> Who am I signed in as in Grove, and what needs me today?
 
-Once installed, ask your assistant:
+It should name you and your firm, then list your firm's work.
 
-> What Grove MCP tools are available?
+## What it can do
 
-You should see six tools: `list_returns`, `read_fact_sheet`, `get_checklist`, `request_upload_url`, `upload_return`, and `get_import_status`. If the list comes back empty, the OAuth flow may not have completed — restart the client and try again.
+- **Find and read:** your firm's work and its status, clients, checklists, messages, interviews, documents by name, delivery and activity.
+- **Change:** checklists, statuses, deadlines, preparers, notes, document details and client records; start a new client or return.
+- **Reach clients:** portal invitations, document reminders, checklist notices and portal messages. The skill tells your assistant to contact only the clients you name or approve, and to show you any message it wrote before sending it.
+- **If your firm has them on:** Drake and Lacerte backup imports, and AI Prep.
 
-## What's in this repo
+It can't text or call a client, open or download a document, or show full SSNs, bank details, or the income and deductions on a return. For those it links you to the page in Grove.
 
-```
-.
-├── README.md                          ← you are here
-├── AGENTS.md                          ← Codex CWD-style fallback (used when no plugin/marketplace)
-├── .claude-plugin/
-│   └── marketplace.json               ← Claude Code marketplace catalog (lists ./plugins/grove)
-├── .agents/plugins/
-│   └── marketplace.json               ← Codex marketplace catalog (lists ./plugins/grove)
-└── plugins/grove/                     ← THE plugin (skill + MCP server + manifests)
-    ├── .claude-plugin/plugin.json     ← Claude Code plugin manifest
-    ├── .codex-plugin/plugin.json      ← Codex plugin manifest
-    ├── .mcp.json                      ← MCP server config (consumed by both)
-    └── skills/grove/                  ← the Agent Skill (Claude / Codex / Cursor)
-        ├── SKILL.md                   ← main skill body (loads when relevant)
-        ├── tools-reference.md         ← per-tool reference
-        ├── file-formats/              ← Drake + Lacerte backup format details
-        └── workflows.md               ← end-to-end recipes for common preparer flows
-```
+## More than one firm
 
-The repo doubles as a Claude Code marketplace AND a Codex marketplace, each listing one plugin at `./plugins/grove`. That plugin bundles the skill + MCP server + manifests for both ecosystems.
+A connection works in one firm. To choose which, add your firm's short name from its Grove web address: `https://app.grove.tax/api/mcp?firm=your-firm`. Add one connection for each firm. Ask "which Grove firms can I connect to?" for the exact addresses.
 
 ## Troubleshooting
 
-**"Connector failed" / repeated authentication errors.** Your firm may not have MCP access enabled yet. Contact `support@grove.tax` to confirm.
+- **"None of your Grove firms has MCP turned on for you."** You're signed in, but the connector isn't on for your firm, or for you. Email [support@grove.tax](mailto:support@grove.tax).
+- **You're signed in to the wrong account or firm.** Sign out of Grove in your browser, then disconnect and reconnect the connector with the email you use for Grove.
+- **You can't add the connector in Claude.** On Team and Enterprise plans, only an Owner can add it. Ask yours to follow the steps above.
+- **Your assistant says Grove can't do something in the list above.** Update the plugin, then start a new conversation.
 
-**OAuth sign-in succeeds but tool calls still fail.** You may have signed in with a different account from the one tied to your firm in Grove. Sign out of Grove in your browser, then re-add the connector and sign in with the email you actually use for Grove.
+## For contributors
 
-**Browser opens but the consent screen shows an error.** Grove support can verify your firm is configured correctly for MCP — email `support@grove.tax` with the error reference shown on screen.
+```
+.claude-plugin/marketplace.json    Claude marketplace: lists the plugin
+.agents/plugins/marketplace.json   Codex marketplace: lists the plugin
+AGENTS.md                          Short fallback for Codex without the plugin
+plugins/grove/
+  .claude-plugin/plugin.json       Claude manifest
+  .codex-plugin/plugin.json        Codex manifest
+  .mcp.json                        The connector's address
+  skills/grove/                    The skill
+```
+
+- **Raise `version` in both `plugin.json` files with every change.** Installed copies update only when it changes.
+- Describe how to choose and order tools, not their arguments. Each tool's own description already covers those and stays current.
+- To test against another server, change the address in your installed copy of `.mcp.json`. Don't commit it.
 
 ## License
 
-MIT.
+MIT

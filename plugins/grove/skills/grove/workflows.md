@@ -1,124 +1,103 @@
-# Grove — Common Workflows
+# Grove: common workflows
 
-End-to-end recipes for things preparers actually ask for. These chain MCP tools in the right order so the LLM doesn't have to invent the flow.
+Each recipe puts the tools in an order that works. Skip steps the conversation has already covered.
 
----
-
-## A. Import a Drake or Lacerte backup
-
-1. Confirm `source` (`drake` or `lacerte`) with the preparer if not obvious. **Default `tax_year` to 2024**. `tax_year` is the *data year* (the year the backup file is from), not the return year — a 2024 Drake/Lacerte backup carries TY2024 data, which Grove rolls forward into TY2025 returns. Don't ask the preparer about year unless they specifically mention an older backup.
-2. Call `request_upload_url({ source, filename })`. Capture `upload_url`, `storage_path`, `instructions`.
-3. **Tell the preparer how to upload**: show them the `instructions` field verbatim — it has a copy-pasteable `curl -X PUT --upload-file …` command. Don't paraphrase; the URL is single-use.
-4. **Wait** for the preparer to say they've uploaded. Don't proceed without confirmation — `upload_return` will fail or hang if the file isn't there.
-5. Call `upload_return({ source, tax_year, storage_path })`. This blocks for up to ~4.5 minutes.
-6. Branch on `status`:
-   - **`completed`** — happy path. Report the `returns` array; each entry has a clickable `url` the preparer can open in Grove.
-   - **`partially_completed`** — some clients made it. Report the returns that landed (same `returns` array), mention that some failed, and point the preparer at the import-jobs page in Grove for failure detail.
-   - **`processing`** — the import is taking longer than the call's polling window. `returns[]` is empty here; Grove is still processing the import. Capture the `jobId`. Tell the preparer something like *"This is a big import — Grove is still processing it. I'll check on it in a moment."*, then call `get_import_status({ job_id: jobId })`. Follow up until you get `completed` or `partially_completed` — but **cap it at 3-4 follow-ups (~15-20 min)**: if it's still `processing` after that, the import is likely stuck; tell the preparer to check the import-jobs page in Grove rather than polling forever. **Never** call `upload_return` again with the same file — that would create a duplicate job.
-7. **Offer to refresh the local summary** (see Workflow F) once the import finishes. After an import, the new returns aren't in the preparer's working summary file — with consent, regenerate it so follow-up questions by client name have the new returns indexed.
+1. [Where everything stands, and who needs follow-up](#1-where-everything-stands-and-who-needs-follow-up)
+2. [Follow up with a client](#2-follow-up-with-a-client)
+3. [Add to a checklist](#3-add-to-a-checklist)
+4. [What's still missing](#4-whats-still-missing)
+5. [Get up to speed on a client or return](#5-get-up-to-speed-on-a-client-or-return)
+6. [Start a new client or return](#6-start-a-new-client-or-return)
+7. [Import a Drake or Lacerte backup](#7-import-a-drake-or-lacerte-backup)
+8. [Run AI Prep](#8-run-ai-prep)
 
 ---
 
-## B. Triage what's missing across a firm's open returns
+## 1. Where everything stands, and who needs follow-up
 
-Preparer asks something like *"which clients still need their W-2s?"* or *"who hasn't submitted documents yet?"*
+1. For a quick answer, call `get_dashboard`. It has counts, what needs the firm, what is waiting on clients, and upcoming due dates, but only the top few rows of each.
+2. For the full picture, call `list_returns` with `sort: "due"` and `limit: 100`, and get the next `page` while `has_more` is true. Narrow it when the question does: `status: "awaiting-documents"` for intake, `preparer: "me"` for their own work, `delivery: "awaiting-client"` for finished returns the client hasn't signed. Each row has the status, due date, last activity, documents uploaded out of the total, and the client's reminder state. Don't call `get_checklist` for every return to find out who is behind.
+3. Two more calls show what a status can hide:
+   - `list_client_conversations` with `waiting_on_firm: true`: clients who wrote and are waiting for an answer. They need a reply, not a reminder.
+   - `list_reminders` with `bucket: "Needs attention"`: clients whose reminder emails failed, or who opted out.
+4. Group the answer by whose move it is: **the firm's**, **the client's**, and **clients Grove isn't reaching**. Within the client's group, put first the ones that are due soon, far from complete, and quiet. Give names, dates and links, and say why each needs follow-up. If the list is long, give the totals and the most urgent few, then offer the rest.
+5. Offer a next step for the clients you named (workflow 2). Look closer with `get_return` or `get_checklist` only for those.
 
-1. `list_returns({ status: 'awaiting-documents' })` (or `'documents-received'`, `'in-progress'`, etc. depending on what they're triaging)
-2. For each return, `get_checklist({ return_id })`
-3. Filter items by `status: 'pending'` and `required: true`
-4. Group/summarize for the preparer: by client, by document type, by what's been outstanding longest.
+## 2. Follow up with a client
 
-Be conservative on volume — if there are 40 returns, summarize at the firm level first ("12 clients still missing W-2s; here are the top 3") and offer to drill into one before dumping the full table.
+Call `get_return`. Its `client_users` shows, for each client on the return, whether they were invited, when they last signed in, and their reminder state. Then pick what fits:
 
----
+| The client | What fits |
+|---|---|
+| Is not on the return yet | `add_client_contact`, then `invite_client_to_portal` |
+| Was never invited | `invite_client_to_portal` |
+| Was invited but never signed in | `invite_client_to_portal` with `resend: true` |
+| Has documents outstanding and is enrolled in reminders | `manage_document_reminders` with `send_now` |
+| Has documents outstanding and is not enrolled | `manage_document_reminders` with `enroll`, which emails them on the return's schedule. Add `send_now` if they should get one today |
+| Needs to hear something specific | `send_client_message`, with the wording agreed first |
+| Paused reminders or opted out | No reminder. Give the preparer the client's phone and email from `get_client`, and draft what to say |
+| Isn't getting emails (they fail) | Ask for the right address, then `update_client` |
 
-## C. Draft a "please send these documents" client email
+- Reminder emails use the firm's template, so you can't add a personal line. If the preparer wants one, suggest a portal message.
+- Before you send, check that the client isn't the one waiting: look at unread messages and at items marked `client_provided`.
+- Several clients: list who gets what, get one yes for the list, then send one at a time and report each result, including the refusals.
+- When the preparer calls or emails outside Grove, offer to log it with `add_return_note` (`type: "call"` or `"email"`), so the team can see it.
 
-1. Get the return ID — preferably ask the preparer for the client name, then `list_returns` to find it.
-2. `get_checklist({ return_id })`.
-3. Filter to pending + required items.
-4. Compose an email that names each document by `title` + `details` (e.g. "W-2 from Example Employer Inc." not just "W-2"). The `details` field is exactly what distinguishes multi-instance docs.
-5. Show the draft to the preparer; let them tweak before sending. Don't fabricate context the preparer didn't give you (don't invent the client's first name, don't claim deadlines).
+## 3. Add to a checklist
 
----
+1. Call `get_checklist`, so you don't ask twice for the same thing.
+2. Add each document with `add_checklist_item`. Name it so the client knows exactly what to send ("2025 property tax bill for the rental", not "tax bill"). The client sees the name and the details.
+3. Adding an item sends nothing. Once **all** the new items are on, ask whether to tell the client, and call `notify_client_of_checklist` once: one email covers everything new. Grove refuses it for a client who has never signed in; invite them instead.
 
-## D. Answer "what's in this return?"
+To change or remove items, use `update_checklist_item`. When a document came in another way, use `mark_received`. When it doesn't apply this year, use `mark_not_applicable` with a reason, not `delete`, so the history stays.
 
-1. `list_returns()` — find a return whose `taxpayer_name` contains the name the preparer gave. Multiple matches? Ask the preparer which.
-2. `read_fact_sheet({ return_id })`.
-3. **What you'll actually get back is a minimal subset** — taxpayer / spouse / dependents (names + last-4 SSN + relationship), filing status, city/state/zip, phone/email. Income, deductions, credits, full SSN, DOB, bank, and street address are not returned through MCP. Don't try to guess what's missing.
-4. Useful framing of what you CAN say: who's on the return (taxpayer + spouse + dependents), filing status, where they live (city/state), contact info.
-5. For income / deductions / "does this return claim a home office?" type questions — and anything else outside the returned subset — **share the `return.url`** ("You can see everything else in Grove: <url>"). Don't just say "I can't see that" without offering the link.
+## 4. What's still missing
 
----
+Call `get_checklist` and read `status`:
 
-## E. Cross-reference clients to documents
+| Status | Meaning |
+|---|---|
+| `pending` | Not in yet. This is what's missing |
+| `client_provided` | The client says they already sent it another way. Help the preparer find it; don't ask the client again |
+| `uploaded` | It's in, and waiting for the preparer |
+| `completed`, `not_relevant` | Done, or not needed |
 
-Preparer asks *"who's still missing a 1095-A?"* (cross-firm pattern).
+`details` tells apart several of the same form (three W-2s from three employers), so use it whenever you list documents. Separate required items from the rest.
 
-1. `list_returns()` — get all returns for the current cycle (filter by `tax_year` if they specify)
-2. For each, `get_checklist({ return_id })`
-3. Find items where `title === '1095-A'` (or category matches) and `status` is `pending`
-4. Return the list of taxpayer names
+If the preparer wants an email for the client, draft it from this list and name each document. Don't invent a deadline, or a reason the document is needed. Then offer the ways it can go out: Grove's own reminder (the firm's wording), a portal message (your draft), or the preparer's own email.
 
-This is N+1 queries — for a firm with 100+ returns, ask the preparer first if they want to wait or narrow the scope (e.g. only returns in `awaiting-documents`).
+"Who still hasn't sent a 1095-A?" needs one `get_checklist` call per return. Narrow the list first with `list_returns`, and tell the preparer if it will take a while.
 
----
+## 5. Get up to speed on a client or return
 
-## F. Generate a working summary file (the "persistent index")
+- **A client:** `get_client` for who they are, all their work, what's outstanding, portal access, and recent notes and activity. `list_client_files` for every file Grove has for them, inside and outside returns.
+- **A return:** `get_return` first. Then only what the question needs: `get_client_info` (taxpayer, spouse, dependents, filing status), `get_interview` (what the client told intake), `get_return_notes`, `get_client_messages`, `list_documents`, `get_delivery`.
+- Lead with what matters now: what's blocking it, whose move it is, and when it's due. Link to the return.
 
-The single highest-leverage workflow. After an import — or any time the preparer says "give me a summary of my returns" / "list my clients" / "what am I working on" — offer to **write a markdown file to disk** that the preparer can read, annotate, and reference across sessions. The agent uses it as a persistent lookup so a follow-up by client name resolves quickly (without re-listing all returns).
+## 6. Start a new client or return
 
-**Default location:** `~/grove/clients.md` (stable across sessions; create the `~/grove/` directory if it doesn't exist). If the preparer is in a project workspace and would rather have it there, write to `./grove-clients.md` instead. Ask before the first write and remember the choice for the session.
+1. Look for the client with `list_clients` first. Grove doesn't stop duplicates.
+2. `create_client`, if they're new. Nobody is emailed.
+3. `create_return` with the form and tax year. Its description says when a firm is charged for a return; tell the preparer before you create one.
+4. To let the client in: `add_client_contact`, then `invite_client_to_portal` after a yes.
 
-**Steps:**
-1. Call `list_returns({ limit: 100 })` (raise the limit if a single firm has more).
-2. For each return, optionally call `get_checklist({ return_id })` to count missing-required documents. If the preparer is impatient or the firm is large, skip checklist counts on first pass and offer to fill them in on demand.
-3. Write the file. Suggested shape:
+If the client was in the firm's tax software last year, an import is usually better than a blank return, because it brings last year's details and builds the checklist.
 
-   ```markdown
-   # Grove — Client returns
+## 7. Import a Drake or Lacerte backup
 
-   _Last refreshed: <ISO timestamp>. Firm: <firm name>._
+1. Check that you have `request_upload_url`, before you ask for the file or promise an upload link. If you don't, stop here: this firm imports in Grove, under **Create Return**, then the tax software. Say that, and help with the export if they need it: [Drake](./file-formats/drake.md), [Lacerte](./file-formats/lacerte.md). Imports from other tax software, and from last year's PDF, always start in Grove.
+2. Find out the software and its version. `tax_year` is the year of the program that made the backup, not the year being prepared: a Drake 2025 backup is `tax_year: 2025`, and Grove creates 2026 returns from it. If you don't know the version, ask. A wrong year makes returns for the wrong season.
+3. Call `request_upload_url` with the source and file name.
+4. Get the file to `upload_url`. If you have shell access and the preparer gave you the path, run the `curl` command in `instructions`. Otherwise show them the command exactly as it is, and wait until they say it finished. The link works once, for two hours. Treat it as a secret.
+5. Call `upload_return` with the `storage_path`. It can take several minutes.
+6. Read `status`:
+   - `completed`: list the returns with their links.
+   - `partially_completed`: list what came in, and send the preparer to the import history in Grove for the rest.
+   - `processing`: it's still running. This isn't a failure. Call `get_import_status` with the `jobId`. **Never call `upload_return` again for the same file**; that starts a second import. After three or four checks, stop and send the preparer to the import history in Grove.
 
-   ## In progress (<count>)
+## 8. Run AI Prep
 
-   ### <Taxpayer name> — TY<year>
-   - Status: <status>
-   - Return: `<return_id>` · [open in Grove](<return.url>)
-   - Updated: <relative time>
-   - Missing required documents: <count> (<short list, top 3>)
-
-   ## Awaiting documents (<count>)
-   …
-   ```
-
-   Group sections by status. Keep the `return_id` in backticks so it's easy to extract later (and visible to the preparer for support purposes).
-
-4. Confirm the file path back to the preparer.
-
-**Then, when they follow up** with client-specific questions:
-
-1. **Read the local summary file first** (you have shell/file access — use it). Find the matching taxpayer by name.
-2. Extract their `return_id` from the markdown.
-3. Call the relevant tool (`get_checklist`, `read_fact_sheet`) with that ID.
-4. Answer the specific question.
-
-This pattern means you don't re-`list_returns` on every question — the file is the cached index. **Re-refresh** the file:
-- After every import (proactive offer per Workflow A step 7).
-- When the preparer says "refresh the summary" or "what's new."
-- When the timestamp at the top is more than a day old AND the preparer is asking a "what am I working on" type question.
-
-**Treat the summary file as persisted client data — get consent before writing.** Even client display names and return IDs are client information. Before the first write, ask the preparer something like *"OK to save a summary of your firm's returns at `~/grove/clients.md`? It'll include client names, return IDs, statuses, and pending-doc counts."* Don't assume implicit consent from a request to "list clients" — they may have meant "show me in chat" not "save to disk."
-
-Even with consent, **never write any of the following to disk**: SSNs, EINs, dates of birth, bank account numbers, addresses, raw fact-sheet payloads, or fields outside the documented `read_fact_sheet` subset. If the preparer asks for a fact-sheet-level summary, do that in chat rather than writing it down.
-
-If the preparer declines persistent storage, fall back to listing returns in-chat each session — they're choosing tighter data handling over cross-session convenience.
-
----
-
-## What to never do
-
-- **Don't try to download the backup file or inspect its bytes from the LLM.** The MCP server's `upload_return` is the only path that processes backups; the format is binary and proprietary.
-- **Don't imply the assistant can edit Grove records directly.** The current toolset is read-only for fact sheets and checklists; only `upload_return` mutates state (by creating returns). If the preparer asks to edit a fact sheet or check off a checklist item from Claude, tell them that's a Grove web-UI action today.
-- **Don't paste raw fact-sheet payloads back to the preparer in chat.** Summarize only the documented fields returned by `read_fact_sheet`.
+1. Check that you have `get_ai_prep_runs`. If you don't, AI Prep isn't available over this connection; link the preparer to the return in Grove. If you do, call it: it says whether a run can start, where the draft can go, and which documents are still outstanding.
+2. Tell the preparer the destination and what's missing. Starting confirms the return is ready without those documents, and the run uses paid AI time. Wait for a yes.
+3. Call `start_ai_prep_run`. Runs take a while: say so, give the link, and check back when asked instead of polling.
+4. If the run has questions, show them to the preparer word for word and send back **their** answers with `answer_ai_prep_questions`. The answers shape the return, so don't answer for them, even when the answer looks obvious.

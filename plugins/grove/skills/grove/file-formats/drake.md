@@ -1,50 +1,36 @@
-# Drake — Backup File Format
+# Drake: backup files
 
-## The year mapping
+## Which year
 
-Drake versions its program by tax year, and its per-client data files inherit that year:
+A Drake program year is the year of the data inside it, and Grove creates returns for the year after:
 
-| Drake program | Per-client file extension | Holds TY data for | Grove rolls forward to create |
+| Program | Client files | `tax_year` to pass | Grove creates |
 |---|---|---|---|
-| Drake 2023 | `.D23` | TY2023 | TY2024 returns |
-| Drake 2024 | `.D24` | TY2024 | TY2025 returns |
-| Drake 2025 | `.D25` | TY2025 | TY2026 returns (next cycle) |
+| Drake 2024 | `.D24` | 2024 | 2025 returns |
+| Drake 2025 | `.D25` | 2025 | 2026 returns |
 
-So when the preparer says "I have a Drake 2024 backup" they mean **D24 files**, which are **TY2024 data**, and Grove turns those into **TY2025 returns** (`tax_year: 2024` in `upload_return` → returns created with `return_year = 2025`).
+The pattern continues each year. If the wording is unclear, ask which version of Drake made the backup.
 
-This is the canonical disambiguator if the preparer's wording is ambiguous: **ask which Drake version they ran the export from**, and the file extension will tell you the rest.
+When this was written, Grove read Drake 2024 and 2025 backups. It checks the years inside the file and refuses a backup it can't read, saying which years it takes. Go by that message.
 
-## What the preparer actually uploads
+## What to upload
 
-A Selective Backup archive. Drake's native output from the Selective Backup tool is `.7z`; Grove also accepts a `.zip` (some preparers re-wrap before uploading). The archive contains the `.D<YY>` per-client files plus Drake's index metadata.
-
-Max size: 100 MB.
+A **Selective Backup**. Drake saves it as a `.7z`, and Grove also takes a `.zip`. It can be up to 200 MB.
 
 ## How the preparer exports one
 
-Time: ~2 minutes for a typical book.
+1. In Drake, open **Tools > File Maintenance > Backup**.
+2. Choose where to save it. The Desktop is fine.
+3. Choose **Selective Backup** at the top, not Full Backup.
+4. On the left, check **Tax Returns** only. Leave Letters, Setup, Macros and Templates unchecked.
+5. Choose the clients, or **Select All**, and click **Backup**.
 
-1. **Drake YYYY → Tools → File Maintenance → Backup**
-2. Pick a save location (Desktop is fine)
-3. Click **Selective Backup** at the top of the dialog (not Full Backup)
-4. In the left panel, tick **Tax Returns** only — leave Letters / Setup / Macros / Templates unchecked
-5. Pick the clients to include (or Select All), click **Backup**
-6. Drake writes the archive — they upload that to Grove
+Preparers often rename the file, so don't judge the software or the year by its name. Ask.
 
-Drake's default filename for the archive looks like `DrakeBackup_YYYYMMDD.7z`, but preparers often rename it. Don't rely on the filename to identify the source — rely on the preparer telling you, or on the `.D<YY>` files inside.
+## Common problems
 
-## Things to watch for
+- **The wrong year.** Pass the program's year, not the year being prepared.
+- **A Full Backup.** It includes program files and can be too large. If the file is unusually big, ask whether they chose Selective Backup.
+- **A password.** Grove can't open a password-protected backup. Ask them to export it again without one.
 
-- **Tax-year vs Drake-version confusion.** Use the version → file-extension table above. If they say "Drake 2024" and you call `upload_return({ tax_year: 2025 })` you'll produce returns for the wrong cycle.
-- **Full Backup instead of Selective Backup.** A Full Backup includes program files and templates — much larger and more likely to bust the 100 MB cap. If the file is unusually large, ask whether they used Selective Backup.
-- **Password-protected backups.** Drake supports password protection. Grove does not currently accept password-protected backups; ask the preparer to re-export without a password.
-
-## Inside the archive (LLM context only — don't parse from the model)
-
-The archive contains:
-- Per-client `.D<YY>` data files (Drake's proprietary binary format)
-- Drake's index/metadata files
-
-No client-uploaded documents (W-2 PDFs, 1099s, etc.) — those flow through a separate Grove upload path, not the Drake import.
-
-Parsing happens server-side inside Grove. Never try to inspect the bytes from the LLM side.
+The backup holds Drake's own client data, not the client's W-2s and other documents. Don't try to open or read it yourself; Grove does that.

@@ -2,8 +2,8 @@
   "$schema": "https://json.schemastore.org/claude-code-plugin-manifest.json",
   "name": "grove",
   "displayName": "Grove",
-  "version": "0.1.0",
-  "description": "Connect Claude Code to your firm in Grove. List authorized returns, summarize MCP-exposed fact-sheet fields, and import Drake / Lacerte backups end-to-end — all via OAuth.",
+  "version": "0.2.0",
+  "description": "Connect Claude to your tax firm in Grove. See where every return stands and who needs follow-up, update checklists, send client reminders and portal messages, and find clients and files.",
   "author": {
     "name": "Grove",
     "email": "support@grove.tax",
@@ -12,5 +12,5 @@
   "homepage": "https://www.grove.tax",
   "repository": "https://github.com/grove-tax/grove-mcp",
   "license": "MIT",
-  "keywords": ["tax", "drake", "lacerte", "mcp", "grove", "oauth", "anthropic"]
+  "keywords": ["tax", "accounting", "drake", "lacerte", "mcp", "grove", "oauth", "anthropic"]
 }
