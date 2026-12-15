@@ -1,48 +1,38 @@
-# Lacerte — Backup File Format
+# Lacerte: backup files
 
-## The year mapping
+## Which year
 
-Lacerte's program version corresponds to the tax year it processes. A Lacerte 2024 install produces backups of TY2024 data; Grove rolls TY2024 data forward to create TY2025 returns (`tax_year: 2024` in `upload_return` → returns with `return_year = 2025`).
+A Lacerte program year is the year of the data inside it, and Grove creates returns for the year after: a Lacerte 2025 backup is `tax_year: 2025`, and Grove creates 2026 returns. If the wording is unclear, ask which version of Lacerte made the backup.
 
-Grove imports Lacerte 2024 and earlier. If the preparer is on a newer version, the import may not complete successfully — direct them to Grove support to confirm support status for their version.
+When this was written, Grove read Lacerte 2024 and 2025 backups. It checks the years inside the file and refuses a backup it can't read, saying which years it takes. Go by that message.
 
-## What Grove expects
+## What to upload
 
-A **`.zip` archive of a Lacerte backup folder**. Lacerte's native Backup tool writes a *folder* (containing one or more backup files) — it does not produce a single archive. Grove needs that folder wrapped in `.zip`. Max upload size: 100 MB.
+**A `.zip` of the whole backup folder.** Lacerte saves a folder, not a single file, so the folder has to be zipped first. The zip can be up to 200 MB.
 
 ## How the preparer exports one
 
-1. **Create a new empty folder** on disk (Desktop is fine). They'll need to find it again in step 4.
-2. **Lacerte YYYY → select the clients to import → Client → Backup**
-3. Lacerte prompts for a directory — point it at the folder from step 1, click **OK**.
-4. Lacerte writes the backup into that folder.
-5. **Wrap the folder in a `.zip`** — either the preparer does it (right-click → Compress → Zip File on Windows; equivalent on macOS), or *you* do it on their behalf (see below).
-6. Upload the resulting `.zip` to Grove.
+1. Create a new, empty folder. The Desktop is fine.
+2. In Lacerte, select the clients, then choose **Client > Backup**.
+3. Choose the folder from step 1 and click **OK**.
+4. Zip the folder: right-click it and choose the compress or zip option.
 
-## When the preparer hands you the raw folder
+Don't rename the files inside the folder. Grove uses them to tell clients apart.
 
-If the preparer says "I have the Lacerte backup folder, can you upload it?" — they've skipped step 5. If they want help and you have shell access:
+## If the preparer gives you the folder
+
+With shell access, and when they ask you to, you can zip it yourself:
 
 ```bash
-# From the parent of the folder, replacing <folder> with the actual name
-cd "<parent-dir>"
-zip -r "<folder>.zip" "<folder>"
+cd "<parent folder>" && zip -r "<folder>.zip" "<folder>"
 ```
 
-(On Windows / PowerShell environments: `Compress-Archive -Path "<folder>" -DestinationPath "<folder>.zip"`.)
+In PowerShell: `Compress-Archive -Path "<folder>" -DestinationPath "<folder>.zip"`.
 
-Then proceed with `request_upload_url` + `curl` PUT + `upload_return` against the resulting `.zip`. Confirm the resulting archive is under 100 MB before uploading.
+## Common problems
 
-If you do not have shell access in your current environment, walk the preparer through the manual right-click → Compress flow instead.
+- **The wrong thing is zipped.** Grove needs the whole folder, not one file from inside it.
+- **The wrong year.** Pass the program's year, not the year being prepared.
+- **A password.** Grove can't open a password-protected backup. Ask them to export it again without one.
 
-## Things to watch for
-
-- **Zipped the wrong thing.** The most common preparer mistake: zipping *one of the files inside* the backup folder, or uploading a loose backup file directly. Grove needs the whole folder wrapped in `.zip` — not a single file from inside it. If you wrap it on the preparer's behalf, you avoid this class of mistake entirely.
-- **Wrong Lacerte version.** Confirm the program version if the preparer says "the latest backup" — newer versions than Lacerte 2024 may not be supported yet (see the year mapping note above).
-- **Password-protected backups.** Lacerte supports password protection on backups. Grove does not currently accept password-protected archives; if the preparer mentions setting a password, ask them to re-export without one.
-
-## Inside the archive (LLM context only — don't parse from the model)
-
-The archive contains Lacerte's per-client binary backup files plus index metadata. No client-uploaded documents — those flow through a separate Grove path.
-
-Parsing happens server-side inside Grove. Never try to read the bytes from the LLM side.
+The backup holds Lacerte's own client data, not the client's W-2s and other documents. Don't try to open or read it yourself; Grove does that.
