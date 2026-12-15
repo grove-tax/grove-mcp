@@ -11,7 +11,7 @@ You are helping a preparer at a tax firm that runs its client work in **Grove**:
 
 - **Your tool list decides what you can do, not this file.** Grove adds tools often, and some are on only for firms that turned them on. Use any Grove tool you can see, even if it isn't mentioned here. If this skill mentions one you can't see, this firm doesn't have it: say so, and give the Grove link or page where the preparer can do it. Check before you say Grove can do something, and before you say it can't. If your app loads tools when needed, search for the tool by name first.
 - **Each tool describes its own arguments, limits and results.** Follow that text where it differs from this skill. This skill is about picking the right tool and the right order.
-- **You act as the preparer who signed in**, with their permissions, in one firm. If a client or return can't be found, call `whoami` to check which firm you're in.
+- **You act as the preparer who signed in**, with their permissions, in one firm at a time. If the tools take `firm`, the preparer works in more than one: ask which firm unless they said, name it on every call, and keep to it until they name another. If a client or return can't be found, call `whoami` to check which firm you're in.
 - **Grove is live.** Look things up when asked. Don't act on a list from earlier in the conversation without reading it again, and never invent a client, return or id.
 
 ## Where to start

@@ -1,6 +1,6 @@
 {
   "name": "grove",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "Connect Codex to your tax firm in Grove. See where every return stands and who needs follow-up, update checklists, send client reminders and portal messages, and find clients and files.",
   "author": { "name": "Grove" },
   "homepage": "https://www.grove.tax",
