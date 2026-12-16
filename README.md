@@ -92,7 +92,7 @@ It can't text or call a client, open or download a document, or show full SSNs, 
 
 ## More than one firm
 
-A connection works in one firm. To choose which, add your firm's short name from its Grove web address: `https://app.grove.tax/api/mcp?firm=your-firm`. Add one connection for each firm. Ask "which Grove firms can I connect to?" for the exact addresses.
+If you work in more than one Grove firm, your assistant asks which one at the start of a conversation, and each request works only in the firm you named. To keep a connection in one firm, add that firm's short name from its Grove web address: `https://app.grove.tax/api/mcp?firm=your-firm`. Ask "which Grove firms can I connect to?" for the exact addresses.
 
 ## Troubleshooting
 
