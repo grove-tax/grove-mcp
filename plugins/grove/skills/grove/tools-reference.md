@@ -24,7 +24,7 @@ A map for choosing a tool. Each tool's own description has its arguments, limits
 | Tool | Use it for |
 |---|---|
 | `get_engagement` | The overview: status, dates, progress, who the clients are, and whether they've signed in. Start here |
-| `get_engagement_checklist` | Documents requested, and what's in. Returns `checklist_items_seeded` for newly created engagements |
+| `get_engagement_checklist` | Documents requested, and what's in |
 | `get_client_info` | Who is on the return: names, last four of the SSN, filing status, contact details. Tax returns only |
 | `list_documents` | Files on the engagement (not their contents). `needs_match` shows files waiting for the preparer to categorize |
 | `get_interview` | What the client told Grove's intake interview. Tax returns only |
@@ -72,8 +72,8 @@ A map for choosing a tool. Each tool's own description has its arguments, limits
 |---|---|
 | `list_engagement_templates` | Templates available for the firm, with their type, checklist item count, due-date offset and recurrence settings |
 | `list_engagement_series` | Recurring engagement series (e.g. monthly bookkeeping) |
-| ✏️ `create_engagement_series` | Start a new recurring series from a template. Pass `template_id`, `client_id`, `first_period_start`. Pass `additional: true` to create another series for the same client and template |
-| ✏️ `manage_engagement_series` | Control a series: `op: spawn_next` creates the next period, `pause` and `resume` control scheduling, `end` stops the series (requires `confirm: true`; this cannot be undone) |
+| ✏️ `create_engagement_series` | Start a new recurring series from a template. Pass `template_id`, `client_id`, `first_period_start`. Pass `spawn_first_period: true` to create the first period immediately. Pass `additional: true` to create another series for the same client and template |
+| ✏️ `manage_engagement_series` | Control a series: `op: spawn_next` creates the next period, `pause` and `resume` control scheduling, `end` stops the series (requires `confirm: true`; past periods survive but the series cannot be restarted) |
 
 ## Only for firms that have them on
 
