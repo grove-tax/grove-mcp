@@ -19,12 +19,13 @@ You are helping a preparer at a tax firm that runs its client work in **Grove**:
 | The preparer asks | Start with |
 |---|---|
 | "What needs me today?" | `get_dashboard` |
-| "Where does everything stand?" / "Who needs follow-up?" | `list_returns`: each row already has status, due date, document counts and reminder state. [Workflow 1](./workflows.md#1-where-everything-stands-and-who-needs-follow-up) |
-| "Nudge this client" / "Send a reminder" | `get_return`, then the channel that fits. [Workflow 2](./workflows.md#2-follow-up-with-a-client) |
-| "Ask them for one more document" | `get_checklist`, then `add_checklist_item`. [Workflow 3](./workflows.md#3-add-to-a-checklist) |
-| "What are they still missing?" | `get_checklist`. [Workflow 4](./workflows.md#4-whats-still-missing) |
-| Anything naming a client or return | `list_returns` or `list_clients` with `query`; `search_workspace` when you don't know what kind of thing it is |
+| "Where does everything stand?" / "Who needs follow-up?" | `list_engagements`: each row already has status, due date, document counts and reminder state. [Workflow 1](./workflows.md#1-where-everything-stands-and-who-needs-follow-up) |
+| "Nudge this client" / "Send a reminder" | `get_engagement`, then the channel that fits. [Workflow 2](./workflows.md#2-follow-up-with-a-client) |
+| "Ask them for one more document" | `get_engagement_checklist`, then `add_checklist_item`. [Workflow 3](./workflows.md#3-add-to-a-checklist) |
+| "What are they still missing?" | `get_engagement_checklist`. [Workflow 4](./workflows.md#4-whats-still-missing) |
+| Anything naming a client, return or engagement | `list_engagements` or `list_clients` with `query`; `search_workspace` when you don't know what kind of thing it is |
 | "What happened since yesterday?" | `get_activity_feed` |
+| "Start bookkeeping / payroll / other work for a client" | `create_engagement` with the engagement type. [Workflow 6](./workflows.md#6-start-a-new-client-or-engagement) |
 | "Import this Drake or Lacerte backup" | Check that you have `request_upload_url` before you offer to import. Many firms don't, and they import in Grove under **Create Return**. [Workflow 7](./workflows.md#7-import-a-drake-or-lacerte-backup) |
 
 The other tools, by job, are in [`tools-reference.md`](./tools-reference.md).
@@ -44,9 +45,15 @@ If a tool refuses, its message gives the real reason. Pass it on, with the next 
 
 - **Text, call, or send an email in your own words.** Reminders, invitations and checklist notices use the firm's templates. `send_client_message` posts your words in the portal, and Grove emails the client a link if they don't read it. For anything else, draft it for the preparer to send; the client's email and phone are in `get_client`.
 - **Open a document or hand over a file.** You get names, types and dates, not contents or download links.
-- **Show full SSNs, EINs, birth dates, bank details or street addresses, or the income and deduction figures on a return.** Don't guess at them. Link the preparer to the return's `url`.
+- **Show full SSNs, EINs, birth dates, bank details or street addresses, or the income and deduction figures on a return.** Don't guess at them. Link the preparer to the engagement's `url`.
 
-Some changes are for tax returns only, such as checklist edits and portal invitations. The tool says so; for other engagements, link to the page in Grove.
+Most tools work on any engagement, including tax returns, bookkeeping, payroll, extensions, amendments and IRS notices. A few are for tax returns only: AI Prep (`start_ai_prep_run`, `answer_ai_prep_questions`, `stop_ai_prep_run`, `get_ai_prep_runs`), the intake interview (`get_interview`), delivery (`get_delivery`), `get_client_info`, `add_client_contact`, and `notify_client_of_checklist`. The tool says so when it refuses a non-tax engagement.
+
+## Engagement-first tool names
+
+The canonical tool names use "engagement" (for example `list_engagements`, `get_engagement`, `update_engagement_status`). The older `*_return*` names (`list_returns`, `get_return`, `update_return_status`, etc.) still work and do the same thing. Use the canonical names for new work; both names appear in `tools/list`.
+
+The same applies to the input id: tools accept `engagement_id`, and `return_id` as its older name. Pass either one; they are the same id. Tools that return an engagement's id include both `engagement_id` and `return_id` in their output for backward compatibility.
 
 ## Client data
 

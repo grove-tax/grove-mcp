@@ -2,8 +2,8 @@
   "$schema": "https://json.schemastore.org/claude-code-plugin-manifest.json",
   "name": "grove",
   "displayName": "Grove",
-  "version": "0.2.1",
-  "description": "Connect Claude to your tax firm in Grove. See where every return stands and who needs follow-up, update checklists, send client reminders and portal messages, and find clients and files.",
+  "version": "0.3.0",
+  "description": "Connect Claude to your tax firm in Grove. See where every engagement stands and who needs follow-up, update checklists, send client reminders and portal messages, and find clients and files.",
   "author": {
     "name": "Grove",
     "email": "support@grove.tax",

@@ -84,11 +84,14 @@ It should name you and your firm, then list your firm's work.
 ## What it can do
 
 - **Find and read:** your firm's work and its status, clients, checklists, messages, interviews, documents by name, delivery and activity.
-- **Change:** checklists, statuses, deadlines, preparers, notes, document details and client records; start a new client or return.
+- **Change:** checklists, statuses, deadlines, preparers, notes, document details and client records; start a new client, tax return or other engagement (bookkeeping, payroll, extensions, amendments, IRS notices and more).
+- **Manage engagements:** create engagements from templates, link engagements to parents, edit due dates, work with recurring series.
 - **Reach clients:** portal invitations, document reminders, checklist notices and portal messages. The skill tells your assistant to contact only the clients you name or approve, and to show you any message it wrote before sending it.
 - **If your firm has them on:** Drake and Lacerte backup imports, and AI Prep.
 
 It can't text or call a client, open or download a document, or show full SSNs, bank details, or the income and deductions on a return. For those it links you to the page in Grove.
+
+Tool names use the canonical engagement-first style (such as `list_engagements`, `get_engagement`). The older `*_return*` names (`list_returns`, `get_return`, etc.) still work for backward compatibility.
 
 ## More than one firm
 
